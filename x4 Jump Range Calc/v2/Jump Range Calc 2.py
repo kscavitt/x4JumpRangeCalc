@@ -106,6 +106,38 @@ def findMaxClustersInRange(graph: networkx.DiGraph, maxDistance: float) -> dict:
         
     return dict(sorted(output.items(), key=lambda item: item[1], reverse=True))
 
+def findRelaySectors(graph: networkx.DiGraph, startNode: tuple, maxDistance: float) -> list:
+    if startNode not in graph:
+        raise networkx.NodeNotFound(f"Node {startNode} not in graph.")
+    
+    allReachableSectors = set(pathLengths(graph, startNode).keys())
+    
+    chosenSectors = [startNode]
+    coveredSectors = set(cutoffPathLengths(graph, startNode, maxDistance).keys())
+    
+    if coveredSectors == allReachableSectors:
+        return chosenSectors
+
+    while coveredSectors != allReachableSectors:        
+        nodeScores = []
+        
+        for nodeCandidate in sorted(list(coveredSectors)):            
+            nodeScore = len(set(cutoffPathLengths(graph, nodeCandidate, maxDistance).keys()) - coveredSectors)
+            
+            if nodeScore > 0:
+                nodeScores.append((nodeCandidate, nodeScore))
+             
+        if not nodeScores:
+            print("No more sectors found")
+            break
+        
+        nodeScores = sorted(nodeScores, key=lambda x: (-x[1], x[0]))
+        chosenSectors.append(nodeScores[0][0])
+        
+        coveredSectors.update(set(cutoffPathLengths(graph, nodeScores[0][0], maxDistance).keys()))
+        
+    return chosenSectors
+
 def getSectorName(galaxyJson: dict, sectorTuple: tuple) -> str:
     return galaxyJson[sectorTuple[0]]["sectors"][sectorTuple[1]]["name"]
 
@@ -172,6 +204,7 @@ def main():
         print("4. Show the distance to the furthest sector using each sector as a starting point")
         print("5. Calculate the number of sectors within a certain range of a starting sector")
         print("6. Show the number of sectors within a certain range of a starting sector")
+        print("7. Find which sectors to build trade stations to cover all reachable sectors from a starting sector")
         print("exit. Exit the program")
         
         match input("Select an option or 'exit': ").strip().lower():
@@ -291,6 +324,34 @@ def main():
                 for sectorTuple, number in sectors.items():
                     print(f"{str.ljust(getSectorName(galaxyJson, sectorTuple), length)}: {number}")
             
+            case "7":
+                print()
+                startSector = ""
+                maxDistance = 0
+                
+                while(True):
+                    try:
+                        startSector = getSectorTuple(galaxyJson, input("Please input the name of the starting sector: "))
+                        if startSector not in graphClusters.nodes:
+                            raise ValueError("Sector not allowed by DLC selection")
+                        break
+                    except ValueError as e:
+                        print(e)
+                
+                while(True):
+                    try:
+                        maxDistance = int(input("Please input the max range from the starting sector to check: "))
+                        break
+                    except ValueError as e:
+                        print("Value was not an integer, please try again.")
+                        
+                sectors = findRelaySectors(graphClusters, startSector, maxDistance)
+                
+                print(f"Sectors needed to cover all reachable sectors from '{getSectorName(galaxyJson, startSector)}' within a max relay distance of {maxDistance}:")
+                
+                for sectorTuple in sectors:
+                    print(f"{getSectorName(galaxyJson, sectorTuple)}")
+                
             case "exit":
                 print("Exiting program.")
                 break
