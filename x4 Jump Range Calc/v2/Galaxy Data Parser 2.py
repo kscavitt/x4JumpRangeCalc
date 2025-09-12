@@ -71,7 +71,7 @@ for cluster in galaxyJson["data"]:
                         sourceCluster = match.group(1)
                         destCluster = match.group(2)
                         
-                        if 0 < int(sourceCluster) < 800 and 0 < int(destCluster) < 800:
+                        if 0 < int(sourceCluster) < 740 and 0 < int(destCluster) < 740:
                             sectorObject["gates"].append({"destCluster": destCluster, "destSector": None})
                             gatesRef[(clusterID, destCluster)] = sectorID
         
@@ -92,15 +92,18 @@ for clusterID, cluster in parsedClusters.items():
     elif len(sectorIDs) == 3:
         print(f"Three sectors in: {cluster["name"]}, please fill in superhighways manually.")
 
+gateCounter = 0
+
 for clusterID, cluster in parsedClusters.items():
     for sectorID, sector in cluster["sectors"].items():
         for gate in sector["gates"]:
-            
+            gateCounter += 1
             gate["destSector"] = gatesRef.get((gate["destCluster"], clusterID), None)
 
 print(f"Parsed {len(parsedClusters)} clusters.")
+print(f"Parsed {gateCounter} gates.")
 
 outputPath = os.path.join(scriptDir, "Parsed Clusters 2.json")
-#json.dump(parsedClusters, open(outputPath, 'w', encoding='utf-8'), indent=4)
+json.dump(parsedClusters, open(outputPath, 'w', encoding='utf-8'), indent=4)
 
 print("Done")
